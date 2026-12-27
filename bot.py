@@ -72,11 +72,28 @@ def http(ad, yontem, url, anahtar, veri=None, tur=None):
     except urllib.error.HTTPError as e:
         govde = e.read().decode(errors="replace")[:500]
         if ad == "Instagram" and '"code":190' in govde.replace(" ", ""):
-            raise Hata("IG_TOKEN geçersiz veya süresi dolmuş. Meta panelinde 'Generate token' ile "
+            raise Hata("IG_TOKEN kabul edilmedi. " + anahtar_teshisi(anahtar) + " Meta panelinde 'Generate token' ile "
                        "yeni anahtar oluşturup tamamını IG_TOKEN gizli alanına yapıştırın. " + govde)
         raise Hata(f"{ad} hatası ({e.code}): {govde}")
     except urllib.error.URLError as e:
         raise Hata(f"{ad} sunucusuna ulaşılamadı: {e.reason}")
+
+
+def anahtar_teshisi(a):
+    """Anahtarın kendisini yazmadan biçimindeki sorunu söyler (kayıtlar herkese açık)."""
+    if a.isdigit():
+        return "Girilen değer yalnızca rakam: bu bir kimlik numarası, erişim anahtarı değil."
+    if re.fullmatch(r"[0-9a-f]{32}", a):
+        return "Girilen değer uygulama gizli anahtarına (App Secret) benziyor, erişim anahtarı değil."
+    if a.startswith("EA"):
+        return "Bu bir Facebook anahtarı. 'Instagram girişiyle API kurulumu' bölümünden alınanı gerekiyor."
+    if not a.startswith("IG"):
+        return "Girilen değer IG ile başlamıyor: yanlış değer ya da başı eksik kopyalanmış."
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", a):
+        return "Anahtarın içinde boşluk, nokta gibi olmaması gereken karakterler var."
+    if len(a) < 100:
+        return "Anahtar IG ile başlıyor ama çok kısa: eksik kopyalanmış."
+    return "Anahtarın biçimi doğru görünüyor: eksik kopyalanmış, süresi dolmuş veya iptal edilmiş olabilir."
 
 
 def istek(yontem, yol, **p):
