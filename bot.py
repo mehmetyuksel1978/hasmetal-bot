@@ -2,16 +2,19 @@
 
   python bot.py hazirla   fotoğrafları Instagram'a uygun JPEG'e çevirir
   python bot.py kontrol   anahtarı ve sıradaki gönderiyi gösterir, paylaşmaz
-  python bot.py paylas    onaylı sıradaki gönderiyi yayınlar
+  python bot.py sor       günün gönderisini GitHub'da hesap sahibinin onayına sunar
+  python bot.py paylas    günün gönderisini, yalnızca bugün onaylandıysa yayınlar
 """
-import csv, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 KOK = Path(os.environ.get("BOT_KOK", Path(__file__).parent))
 API = os.environ.get("IG_API", "https://graph.instagram.com/v23.0")
 TR = timezone(timedelta(hours=3))
-ALANLAR = ["foto", "aciklama", "onay", "paylasildi"]
+ALANLAR = ["foto", "aciklama", "paylasildi"]
+ONAY = {"onay", "onayla", "onaylıyorum", "onayliyorum", "onaylandı", "onaylandi", "evet"}
+AYLAR = "ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık".split()
 
 
 class Hata(Exception):
@@ -58,27 +61,87 @@ def hazirla():
         print("Hazırlandı:", hedef.name)
 
 
+def http(ad, yontem, url, anahtar, veri=None, tur=None):
+    basliklar = {"Authorization": "Bearer " + anahtar}
+    if tur:
+        basliklar["Content-Type"] = tur
+    r = urllib.request.Request(url, method=yontem, data=veri, headers=basliklar)
+    try:
+        with urllib.request.urlopen(r, timeout=60) as c:
+            return json.load(c)
+    except urllib.error.HTTPError as e:
+        govde = e.read().decode(errors="replace")[:500]
+        if ad == "Instagram" and '"code":190' in govde.replace(" ", ""):
+            raise Hata("IG_TOKEN geçersiz veya süresi dolmuş. Meta panelinde 'Generate token' ile "
+                       "yeni anahtar oluşturup tamamını IG_TOKEN gizli alanına yapıştırın. " + govde)
+        raise Hata(f"{ad} hatası ({e.code}): {govde}")
+    except urllib.error.URLError as e:
+        raise Hata(f"{ad} sunucusuna ulaşılamadı: {e.reason}")
+
+
 def istek(yontem, yol, **p):
     anahtar = os.environ.get("IG_TOKEN", "").strip()
     if not anahtar:
         raise Hata("IG_TOKEN gizli alanı boş.")
     veri = urllib.parse.urlencode(p)
-    url = f"{API}/{yol}"
-    if yontem == "GET" and veri:
-        url += "?" + veri
-    r = urllib.request.Request(url, method=yontem, data=veri.encode() if yontem == "POST" else None,
-                               headers={"Authorization": "Bearer " + anahtar})
-    try:
-        with urllib.request.urlopen(r, timeout=60) as c:
-            return json.load(c)
-    except urllib.error.HTTPError as e:
-        raise Hata(f"Instagram hatası ({e.code}): {e.read().decode(errors='replace')[:500]}")
-    except urllib.error.URLError as e:
-        raise Hata(f"Instagram'a ulaşılamadı: {e.reason}")
+    if yontem == "GET":
+        return http("Instagram", yontem, f"{API}/{yol}?{veri}", anahtar)
+    return http("Instagram", yontem, f"{API}/{yol}", anahtar, veri.encode())
+
+
+def github(yontem, yol, **p):
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    url = f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/{yol}"
+    return http("GitHub", yontem, url, os.environ["GITHUB_TOKEN"],
+                json.dumps(p).encode() if p else None, "application/json")
+
+
+def bugun():
+    return datetime.now(TR).date().isoformat()
+
+
+def isaret(s):
+    """Onayın hangi gün, hangi görsel ve hangi metin için verildiğini bağlar."""
+    foto = (KOK / "hazir" / hazir_adi(s["foto"])).read_bytes()
+    ozet = hashlib.sha256(foto + s["aciklama"].encode()).hexdigest()[:32]
+    return f"<!-- hasmetal {bugun()} {ozet} -->"
+
+
+def onay_kaydi(aranan):
+    # Depo herkese açık: yalnızca botun kendi açtığı kayıtlara güven.
+    for k in github("GET", "issues?state=open&per_page=100"):
+        if k["user"]["login"] == "github-actions[bot]" and aranan in (k.get("body") or ""):
+            return k
+    return None
+
+
+def onaylandi_mi(no):
+    """Hesap sahibinin son yorumu geçerlidir; başkalarının yorumu sayılmaz."""
+    sahip = os.environ["GITHUB_REPOSITORY"].split("/")[0].lower()
+    son, sayfa = None, 1
+    while True:
+        yorumlar = github("GET", f"issues/{no}/comments?per_page=100&page={sayfa}")
+        for y in yorumlar:
+            if y["user"]["login"].lower() == sahip:
+                son = y["body"] or ""
+        if len(yorumlar) < 100:
+            break
+        sayfa += 1
+    satirlar = [x.strip() for x in (son or "").splitlines() if x.strip()]
+    return bool(satirlar) and satirlar[0].replace("I", "ı").lower().strip(" .!👍✅").replace("i̇", "i") in ONAY
+
+
+def kapat(no, mesaj):
+    github("POST", f"issues/{no}/comments", body=mesaj)
+    github("PATCH", f"issues/{no}", state="closed")
+
+
+def foto_adresi(s):
+    return os.environ["FOTO_ADRESI"].rstrip("/") + "/" + urllib.parse.quote(hazir_adi(s["foto"]))
 
 
 def siradaki(satirlar):
-    return next((s for s in satirlar if s["onay"].lower() == "evet" and not s["paylasildi"]), None)
+    return next((s for s in satirlar if not s["paylasildi"]), None)
 
 
 def denetle(s):
@@ -92,29 +155,65 @@ def kontrol():
     print("Bağlanan hesap:", istek("GET", "me", fields="user_id,username")["username"])
     s = siradaki(oku())
     if not s:
-        print("Onaylı bekleyen gönderi yok.")
+        print("Bekleyen gönderi yok.")
         return
     denetle(s)
     print(f"Sıradaki: {s['foto']}\n{s['aciklama']}")
 
 
+def sor():
+    if any(s["paylasildi"] == bugun() for s in oku()):
+        print("Bugün zaten paylaşım yapıldı.")
+        return
+    s = siradaki(oku())
+    if not s:
+        raise Hata("Bekleyen gönderi kalmadı, gonderiler.csv dosyasına yenilerini ekleyin.")
+    denetle(s)
+    if onay_kaydi(isaret(s)):
+        print("Bugünün onayı zaten istendi.")
+        return
+    sahip = os.environ["GITHUB_REPOSITORY"].split("/")[0]
+    alinti = "\n".join("> " + x for x in s["aciklama"].splitlines())
+    k = github("POST", "issues", title=f"Onayınız bekleniyor: {bugun()} paylaşımı", assignees=[sahip],
+               body=f"@{sahip} bugün saat 19.00 civarında paylaşılacak gönderi:\n\n"
+                    f"![Gönderi]({foto_adresi(s)})\n\n{alinti}\n\n---\n"
+                    "**Yayınlamak için** saat 19.00'dan önce bu kayda yalnızca `onay` yazın.\n"
+                    "Yazmazsanız paylaşılmaz. Vazgeçerseniz `hayır` yazın, son yorumunuz geçerlidir.\n\n"
+                    + isaret(s))
+    print("Onay istendi:", k["html_url"])
+
+
 def paylas():
     satirlar = oku()
+    if any(s["paylasildi"] == bugun() for s in satirlar):
+        print("Bugün zaten paylaşım yapıldı.")
+        return
     s = siradaki(satirlar)
     if not s:
-        raise Hata("Onaylı bekleyen gönderi kalmadı.")
+        raise Hata("Bekleyen gönderi kalmadı.")
     denetle(s)
-    bugun = datetime.now(TR).date().isoformat()
+    kayit = onay_kaydi(isaret(s))
+    if not kayit:
+        print("Bu gönderi için bugün açılmış onay kaydı yok, paylaşılmadı.")
+        return
+    if not onaylandi_mi(kayit["number"]):
+        kapat(kayit["number"], "Onay gelmediği için bugün paylaşılmadı. Gönderi yarın yeniden sorulacak.")
+        print("Onay yok, paylaşılmadı.")
+        return
+    yayinla(satirlar, s)
+    kapat(kayit["number"], "Instagram'da yayınlandı ✅")
+
+
+def yayinla(satirlar, s):
     kimlik = istek("GET", "me", fields="user_id,username")["user_id"]
     # Önceki çalışma yayınlayıp kaydedemediyse aynı gönderiyi tekrar atma.
     son = istek("GET", f"{kimlik}/media", fields="caption", limit=25).get("data", [])
     if s["aciklama"] and any((m.get("caption") or "").strip() == s["aciklama"] for m in son):
-        s["paylasildi"] = bugun
+        s["paylasildi"] = bugun()
         yaz(satirlar)
         print("Bu gönderi zaten yayında, işaretlendi:", s["foto"])
         return
-    adres = os.environ["FOTO_ADRESI"].rstrip("/") + "/" + urllib.parse.quote(hazir_adi(s["foto"]))
-    taslak = istek("POST", f"{kimlik}/media", image_url=adres, caption=s["aciklama"])["id"]
+    taslak = istek("POST", f"{kimlik}/media", image_url=foto_adresi(s), caption=s["aciklama"])["id"]
     for _ in range(30):
         durum = istek("GET", taslak, fields="status_code").get("status_code")
         if durum == "FINISHED":
@@ -125,21 +224,33 @@ def paylas():
     else:
         raise Hata("Instagram fotoğrafı zamanında işlemedi.")
     istek("POST", f"{kimlik}/media_publish", creation_id=taslak)
-    s["paylasildi"] = bugun
+    s["paylasildi"] = bugun()
     yaz(satirlar)
-    kalan = sum(x["onay"].lower() == "evet" and not x["paylasildi"] for x in satirlar)
-    print(f"Paylaşıldı: {s['foto']}. Kalan onaylı gönderi: {kalan}")
+    kalan = sum(not x["paylasildi"] for x in satirlar)
+    print(f"Paylaşıldı: {s['foto']}. Kalan gönderi: {kalan}")
+
+
+def tarih_oku(t):
+    """2026-12-28, 28.12.2026 ve 28 aralık 2026 biçimlerini kabul eder."""
+    t = t.replace("İ", "i").replace("I", "ı").lower()
+    for i, ay in enumerate(AYLAR, 1):
+        t = t.replace(ay, str(i))
+    n = [int(x) for x in re.findall(r"\d+", t)]
+    try:
+        return date(*(n if n[0] > 31 else n[::-1]))
+    except (ValueError, TypeError, IndexError):
+        raise Hata("ANAHTAR_TARIHI anlaşılamadı, 2026-12-28 biçiminde yazın.")
 
 
 def anahtar_suresi():
     """Anahtar 50 günü geçtiyse hata ver; GitHub e-posta ile bildirir."""
     t = os.environ.get("ANAHTAR_TARIHI", "").strip()
-    if t and (datetime.now(TR).date() - date.fromisoformat(t)).days >= 50:
+    if t and (datetime.now(TR).date() - tarih_oku(t)).days >= 50:
         raise Hata("Erişim anahtarının süresi dolmak üzere (60 gün). Yenisini oluşturun.")
 
 
 if __name__ == "__main__":
-    komutlar = {"hazirla": hazirla, "kontrol": kontrol, "paylas": paylas, "anahtar": anahtar_suresi}
+    komutlar = {"hazirla": hazirla, "kontrol": kontrol, "sor": sor, "paylas": paylas, "anahtar": anahtar_suresi}
     if len(sys.argv) != 2 or sys.argv[1] not in komutlar:
         sys.exit(__doc__)
     try:

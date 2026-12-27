@@ -1,17 +1,19 @@
 name: Instagram paylaşımı
 on:
-  # Günlük paylaşım, deneme başarılı olunca aşağıdaki iki satırın # işareti kaldırılarak açılır.
+  # Günlük çalışma, aşağıdaki üç satırın # işareti kaldırılarak açılır. GitHub saatleri geciktirebilir.
   # schedule:
-  #   - cron: "7 16 * * *"   # 19:07 Türkiye saati (UTC+3)
+  #   - cron: "7 6 * * *"    # 09:07 Türkiye saati: onay iste
+  #   - cron: "3 16 * * *"   # 19:03 Türkiye saati: onaylandıysa paylaş
   workflow_dispatch:
     inputs:
       islem:
-        description: "kontrol = sadece bak, paylas = yayınla"
+        description: "kontrol = sadece bak, sor = onay iste, paylas = onaylandıysa yayınla"
         type: choice
-        options: [kontrol, paylas]
+        options: [kontrol, sor, paylas]
         default: kontrol
 permissions:
   contents: write
+  issues: write
 concurrency: instagram
 jobs:
   bot:
@@ -19,7 +21,8 @@ jobs:
     env:
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
       ANAHTAR_TARIHI: ${{ vars.ANAHTAR_TARIHI }}
-      ISLEM: ${{ inputs.islem || 'paylas' }}
+      ISLEM: ${{ inputs.islem || (github.event.schedule == '7 6 * * *' && 'sor' || 'paylas') }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install "pillow>=11,<13"
@@ -33,6 +36,7 @@ jobs:
           echo "FOTO_ADRESI=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/hazir" >> "$GITHUB_ENV"
       - run: python bot.py "$ISLEM"
       - name: Paylaşımı kaydet
+        if: always()
         run: |
           git add gonderiler.csv
           git diff --cached --quiet || { git commit -m "Paylaşım kaydedildi" && git pull --rebase && git push; }
