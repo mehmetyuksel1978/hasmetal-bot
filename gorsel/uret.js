@@ -61,6 +61,7 @@ const G = {
       <g stroke="${KOYU}" stroke-width="6" fill="none"><path d="M-173 0H173M-150 -20L-173 0L-150 20M150 -20L173 0L150 20"/></g>
       <text y="-28" text-anchor="middle" font-size="60" font-weight="800" fill="${KOYU}">AA</text></g>
       <text x="80" y="535" font-size="42" font-weight="700" fill="${KOYU}">Köşeden köşeye ≈ AA × 1,155</text><text x="80" y="590" font-size="38" font-weight="500" fill="${KOYU}">AA 17 mm ise yaklaşık 19,6 mm</text>`), KOYU],
+  '18-foto-uretimin-icinden': [LACI, `<div style="position:absolute;left:0;top:0;width:1080px;height:262px;background:${LACI}"></div><h1 style="position:relative">Üretimin içinden.</h1>`, foto('P1030255.jpg', 'width:1080px;left:0;top:0'), '#fff'],
   '17-foto-atolye': [LACI, `<h1>Atölyemizden<br>bir kare.</h1>`, foto('P1030252.jpg', 'width:1080px;left:0;bottom:170px;clip-path:inset(0)'), '#fff'],
 };
 const css = `*{box-sizing:border-box;margin:0}body{width:1080px;height:1350px;font-family:'Inter Display',Inter;position:relative;overflow:hidden}
