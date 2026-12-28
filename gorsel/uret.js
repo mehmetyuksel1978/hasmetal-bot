@@ -55,12 +55,14 @@ ol{list-style:none;padding:0;margin-top:48px}li{font-size:62px;font-weight:700;p
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1080, height: 1350 } });
   for (const [ad, [zemin, ust, alt, yazi]] of Object.entries(G)) {
+    const hedef = path.join(__dirname, '../fotograflar', ad + '.jpg');
+    if (fs.existsSync(hedef)) continue; // hazır görsellere dokunma
     await p.setContent(`<html lang="tr"><style>${css}</style><body style="background:${zemin};color:${yazi}"><main>${ust}</main>${alt}
       <footer><img src="${logo}"><div>+90 262 751 33 26<br>hasmetal.com</div></footer></body></html>`);
     await p.evaluate(() => document.fonts.ready);
     const alti = await p.evaluate(() => Math.round(document.querySelector('main').getBoundingClientRect().bottom));
     console.log(ad, 'içerik altı', alti);
-    await p.screenshot({ path: path.join(__dirname, '../fotograflar', ad + '.jpg'), type: 'jpeg', quality: 95 });
+    await p.screenshot({ path: hedef, type: 'jpeg', quality: 95 });
   }
   await b.close();
 })();
