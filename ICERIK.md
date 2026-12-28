@@ -36,3 +36,7 @@ Amaç: `gonderiler.csv` içinde yayınlanmamış gönderi sayısını 9'a tamaml
 
 ## Sabit bilgiler (hasmetal.com)
 Has Metal Sanayi ve Ticaret A.Ş., 1986'dan beri, Gebze/Kocaeli. MS58 pirinç çubuk (yuvarlak, altıköşe; otomat CW614N/CuZn39Pb3, pres malı CW617N/CuZn40Pb2), profil (kare, lama, menteşe, özel çizim), biyet (yatay kontinü döküm). Türkiye geneline satış ve ihracat. info@hasmetal.com
+
+## Kullanılan klasör fotoğrafları
+DSC_8807, DSC_8945, DSC_8766, DSC_8937, DSC_8775, DSC_8758 (2026-12-28). Yeni kullanılanları buraya ekle.
+"Temizlenmiş" klasörlerindeki TIF'ler düz krem zeminlidir, yazılı gönderiye en uygun olanlardır. Makine fotoğrafları (P10302xx) için önce hesap sahibine sor.
