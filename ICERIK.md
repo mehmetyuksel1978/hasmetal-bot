@@ -15,7 +15,9 @@ Amaç: `gonderiler.csv` içinde yayınlanmamış gönderi sayısını 9'a tamaml
 - Yarısı hesap sahibinin OneDrive klasöründen (fotoğraf, video, belge), yarısı özgün tasarım. Sırada birer birer dönüşümlü diz.
 - Klasörde yeterli yeni kaynak yoksa eksiği özgün tasarımla tamamla ve bunu hesap sahibine söyle. Bir kaynağı ikinci kez kullanma.
 - Klasördeki belgeleri bilgi kaynağı olarak kullan. Fiyat, müşteri, teklif, sözleşme gibi gizli olabilecek bilgileri yazma.
-- Yüz, plaka, müşteri adı, ekran veya belge görünen kareleri kullanmadan önce hesap sahibine sor.
+- Çalışan yüzleri asla görünmesin (hesap sahibinin isteği). Doğal duracak şekilde gizle, sırayla dene: kadrajla dışarıda bırak; başlık, renk bandı veya logoyu yüzün üstüne denk getir; arka plandaysa alan derinliği gibi yumuşak bulanıklık ver. Yüzü başka yüzle değiştirme. Yaka kartı ve isim yazısını da gizle.
+- Son görseli %100 boyutta açıp yüz kalmadığını kontrol et. Videoda bütün kareler için geçerlidir. Temiz gizlenemiyorsa o kareyi kullanma.
+- Plaka, müşteri adı, ekran veya belge görünen kareleri kullanmadan önce hesap sahibine sor.
 - Fotoğraftaki ürünü değiştirme. Işık, kadraj, logo ve yazı ekleme serbest.
 - Orijinal dosyaları depoya koyma. Yalnızca kullanılacak, konum bilgisi silinmiş son hali ekle.
 - Video: `foto` sütununa `.mp4` adı yaz. `hazirla` Reels'e uygun hali ve kapağı `hazir/` içine üretir (en çok 90 saniye). Müzik telifli olabilir, emin değilsen sesi kaldır. Ham videoyu işlemden sonra `fotograflar/` içinden sil.
