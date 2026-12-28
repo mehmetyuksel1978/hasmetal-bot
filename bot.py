@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 KOK = Path(os.environ.get("BOT_KOK", Path(__file__).parent))
-API = os.environ.get("IG_API", "https://graph.instagram.com/v23.0")
+HESAP = os.environ.get("IG_HESAP", "hasmetalas")
 TR = timezone(timedelta(hours=3))
 ALANLAR = ["foto", "aciklama", "paylasildi"]
 ONAY = {"onay", "onayla", "onaylıyorum", "onayliyorum", "onaylandı", "onaylandi", "evet"}
@@ -61,8 +61,8 @@ def hazirla():
         print("Hazırlandı:", hedef.name)
 
 
-def http(ad, yontem, url, anahtar, veri=None, tur=None):
-    basliklar = {"Authorization": "Bearer " + anahtar}
+def http(ad, yontem, url, gizli, veri=None, tur=None):
+    basliklar = {"Authorization": "Bearer " + gizli}
     if tur:
         basliklar["Content-Type"] = tur
     r = urllib.request.Request(url, method=yontem, data=veri, headers=basliklar)
@@ -72,11 +72,29 @@ def http(ad, yontem, url, anahtar, veri=None, tur=None):
     except urllib.error.HTTPError as e:
         govde = e.read().decode(errors="replace")[:500]
         if ad == "Instagram" and '"code":190' in govde.replace(" ", ""):
-            raise Hata("IG_TOKEN kabul edilmedi. " + anahtar_teshisi(anahtar) + " Meta panelinde 'Generate token' ile "
+            raise Hata("IG_TOKEN kabul edilmedi. " + anahtar_teshisi(gizli) + " Meta panelinde 'Generate token' ile "
                        "yeni anahtar oluşturup tamamını IG_TOKEN gizli alanına yapıştırın. " + govde)
         raise Hata(f"{ad} hatası ({e.code}): {govde}")
     except urllib.error.URLError as e:
         raise Hata(f"{ad} sunucusuna ulaşılamadı: {e.reason}")
+
+
+def anahtar():
+    a = os.environ.get("IG_TOKEN", "").strip().strip("\"'")
+    if not a:
+        raise Hata("IG_TOKEN gizli alanı boş.")
+    return a
+
+
+def eski_tur():
+    """'Instagram login' anahtarı IG ile başlar; 'Unified login' anahtarı graph.facebook.com kullanır."""
+    return anahtar().startswith("IG")
+
+
+def api():
+    if os.environ.get("IG_API"):
+        return os.environ["IG_API"]
+    return "https://graph.instagram.com/v23.0" if eski_tur() else "https://graph.facebook.com/v27.0"
 
 
 def anahtar_teshisi(a):
@@ -85,25 +103,32 @@ def anahtar_teshisi(a):
         return "Girilen değer yalnızca rakam: bu bir kimlik numarası, erişim anahtarı değil."
     if re.fullmatch(r"[0-9a-f]{32}", a):
         return "Girilen değer uygulama gizli anahtarına (App Secret) benziyor, erişim anahtarı değil."
-    if a.startswith("EA"):
-        return "Bu bir Facebook anahtarı. 'Instagram girişiyle API kurulumu' bölümünden alınanı gerekiyor."
-    if not a.startswith("IG"):
-        return "Girilen değer IG ile başlamıyor: yanlış değer ya da başı eksik kopyalanmış."
     if not re.fullmatch(r"[A-Za-z0-9_-]+", a):
         return "Anahtarın içinde boşluk, nokta gibi olmaması gereken karakterler var."
-    if len(a) < 100:
-        return "Anahtar IG ile başlıyor ama çok kısa: eksik kopyalanmış."
-    return "Anahtarın biçimi doğru görünüyor: eksik kopyalanmış, süresi dolmuş veya iptal edilmiş olabilir."
+    if not a.startswith(("EA", "IG")) or len(a) < 80:
+        return "Yanlış değer girilmiş veya anahtar eksik kopyalanmış."
+    return "Biçimi doğru görünüyor: eksik kopyalanmış, süresi dolmuş veya iptal edilmiş olabilir."
+
+
+def hesap():
+    """Botun paylaşım yapacağı Instagram hesabını bulur; başka hesaba asla paylaşmaz."""
+    if eski_tur():
+        m = istek("GET", "me", fields="user_id,username")
+        liste = [{"id": m["user_id"], "username": m["username"]}]
+    else:
+        liste = istek("GET", "me/assigned_instagram_accounts", fields="id,username").get("data", [])
+    for h in liste:
+        if h["username"].lower() == HESAP.lower():
+            return h["id"]
+    raise Hata(f"Anahtar {HESAP} hesabına bağlı değil. Bağlı hesaplar: "
+               + (", ".join(h["username"] for h in liste) or "yok"))
 
 
 def istek(yontem, yol, **p):
-    anahtar = os.environ.get("IG_TOKEN", "").strip()
-    if not anahtar:
-        raise Hata("IG_TOKEN gizli alanı boş.")
     veri = urllib.parse.urlencode(p)
     if yontem == "GET":
-        return http("Instagram", yontem, f"{API}/{yol}?{veri}", anahtar)
-    return http("Instagram", yontem, f"{API}/{yol}", anahtar, veri.encode())
+        return http("Instagram", yontem, f"{api()}/{yol}?{veri}", anahtar())
+    return http("Instagram", yontem, f"{api()}/{yol}", anahtar(), veri.encode())
 
 
 def github(yontem, yol, **p):
@@ -169,7 +194,11 @@ def denetle(s):
 
 
 def kontrol():
-    print("Bağlanan hesap:", istek("GET", "me", fields="user_id,username")["username"])
+    kimlik = hesap()
+    print("Bağlanan hesap:", HESAP)
+    # Paylaşım iznini, hiçbir şey yayınlamadan sınar.
+    istek("GET", f"{kimlik}/content_publishing_limit", fields="quota_usage")
+    print("Paylaşım izni: var")
     s = siradaki(oku())
     if not s:
         print("Bekleyen gönderi yok.")
@@ -222,7 +251,7 @@ def paylas():
 
 
 def yayinla(satirlar, s):
-    kimlik = istek("GET", "me", fields="user_id,username")["user_id"]
+    kimlik = hesap()
     # Önceki çalışma yayınlayıp kaydedemediyse aynı gönderiyi tekrar atma.
     son = istek("GET", f"{kimlik}/media", fields="caption", limit=25).get("data", [])
     if s["aciklama"] and any((m.get("caption") or "").strip() == s["aciklama"] for m in son):
@@ -263,7 +292,7 @@ def anahtar_suresi():
     """Anahtar 50 günü geçtiyse hata ver; GitHub e-posta ile bildirir."""
     t = os.environ.get("ANAHTAR_TARIHI", "").strip()
     if t and (datetime.now(TR).date() - tarih_oku(t)).days >= 50:
-        raise Hata("Erişim anahtarının süresi dolmak üzere (60 gün). Yenisini oluşturun.")
+        raise Hata("Erişim anahtarının süresi dolmak üzere olabilir (60 gün). Yenisini oluşturun.")
 
 
 if __name__ == "__main__":
