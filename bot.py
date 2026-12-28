@@ -5,7 +5,7 @@
   python bot.py sor       günün gönderisini GitHub'da hesap sahibinin onayına sunar
   python bot.py paylas    günün gönderisini, yalnızca bugün onaylandıysa yayınlar
 """
-import csv, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -39,8 +39,24 @@ def yaz(satirlar):
         w.writerows(satirlar)
 
 
+def video_mu(foto):
+    return Path(foto).suffix.lower() in (".mp4", ".mov")
+
+
 def hazir_adi(foto):
-    return Path(foto).stem + ".jpg"
+    return Path(foto).stem + (".mp4" if video_mu(foto) else ".jpg")
+
+
+def video_hazirla(yol, hedef):
+    """Reels için H.264/AAC, en çok 1080x1920 MP4 ve kapak karesi üretir; konum gibi üst verileri siler."""
+    def ffmpeg(*a):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(yol), *a], check=True)
+    ffmpeg("-t", "90", "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1",
+           "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30,format=yuv420p",
+           "-c:v", "libx264", "-crf", "23", "-maxrate", "4M", "-bufsize", "8M",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+           "-movflags", "+faststart", "-use_editlist", "0", str(hedef))
+    ffmpeg("-ss", "1", "-frames:v", "1", "-vf", "scale=720:-2", "-map_metadata", "-1", str(hedef.with_suffix(".jpg")))
 
 
 def hazirla():
@@ -48,6 +64,9 @@ def hazirla():
     (KOK / "hazir").mkdir(exist_ok=True)
     for yol in sorted((KOK / "fotograflar").iterdir()):
         hedef = KOK / "hazir" / hazir_adi(yol.name)
+        if video_mu(yol.name) and not hedef.exists():
+            video_hazirla(yol, hedef)
+            print("Hazırlandı:", hedef.name)
         if yol.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp") or hedef.exists():
             continue
         im = ImageOps.exif_transpose(Image.open(yol)).convert("RGB")
@@ -178,8 +197,9 @@ def kapat(no, mesaj):
     github("PATCH", f"issues/{no}", state="closed")
 
 
-def foto_adresi(s):
-    return os.environ["FOTO_ADRESI"].rstrip("/") + "/" + urllib.parse.quote(hazir_adi(s["foto"]))
+def foto_adresi(s, kapak=False):
+    ad = Path(s["foto"]).stem + ".jpg" if kapak else hazir_adi(s["foto"])
+    return os.environ["FOTO_ADRESI"].rstrip("/") + "/" + urllib.parse.quote(ad)
 
 
 def siradaki(satirlar):
@@ -222,7 +242,9 @@ def sor():
     alinti = "\n".join("> " + x for x in s["aciklama"].splitlines())
     k = github("POST", "issues", title=f"Onayınız bekleniyor: {bugun()} paylaşımı", assignees=[sahip],
                body=f"@{sahip} bugün saat 19.00 civarında paylaşılacak gönderi:\n\n"
-                    f"![Gönderi]({foto_adresi(s)})\n\n{alinti}\n\n---\n"
+                    f"![Gönderi]({foto_adresi(s, kapak=True)})\n\n"
+                    + (f"🎬 **Bu bir video.** [Videoyu indirip izleyin]({foto_adresi(s)})\n\n" if video_mu(s["foto"]) else "")
+                    + f"{alinti}\n\n---\n"
                     "**Yayınlamak için** saat 19.00'dan önce bu kayda yalnızca `onay` yazın.\n"
                     "Yazmazsanız paylaşılmaz. Vazgeçerseniz `hayır` yazın, son yorumunuz geçerlidir.\n\n"
                     + isaret(s))
@@ -259,16 +281,19 @@ def yayinla(satirlar, s):
         yaz(satirlar)
         print("Bu gönderi zaten yayında, işaretlendi:", s["foto"])
         return
-    taslak = istek("POST", f"{kimlik}/media", image_url=foto_adresi(s), caption=s["aciklama"])["id"]
-    for _ in range(30):
+    video = video_mu(s["foto"])
+    medya = ({"media_type": "REELS", "video_url": foto_adresi(s), "share_to_feed": "true", "thumb_offset": 1000}
+             if video else {"image_url": foto_adresi(s)})
+    taslak = istek("POST", f"{kimlik}/media", caption=s["aciklama"], **medya)["id"]
+    for _ in range(120 if video else 30):
         durum = istek("GET", taslak, fields="status_code").get("status_code")
         if durum == "FINISHED":
             break
         if durum in ("ERROR", "EXPIRED"):
-            raise Hata("Instagram fotoğrafı işleyemedi: " + s["foto"])
+            raise Hata("Instagram görseli veya videoyu işleyemedi: " + s["foto"])
         time.sleep(float(os.environ.get("BEKLE", 5)))
     else:
-        raise Hata("Instagram fotoğrafı zamanında işlemedi.")
+        raise Hata("Instagram görseli veya videoyu zamanında işlemedi.")
     istek("POST", f"{kimlik}/media_publish", creation_id=taslak)
     s["paylasildi"] = bugun()
     yaz(satirlar)
