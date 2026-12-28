@@ -52,6 +52,16 @@ const G = {
   '11-foto-mentese': [KREM, `<h1>Menteşe<br>profilleri.</h1><p>Mobilya ve kapı sistemleri için.</p>`, foto('DSC_8937.jpg', 'width:1060px;left:0;bottom:270px'), KOYU],
   '12-foto-ozel-kesit': [KREM, `<h1>Standart dışı<br>kesitler.</h1><p>Çiziminize göre pirinç profil üretiyoruz.</p>`, foto('DSC_8775.jpg', 'width:1060px;left:0;bottom:210px'), KOYU],
   '13-foto-kosebent': [KREM, `<h1>Pirinç<br>köşebent.</h1><p>Farklı kol boyu ve kalınlıklarda.</p>`, foto('DSC_8758.jpg', 'width:1080px;left:0;bottom:210px'), KOYU],
+  '14-pirinc-bronz': [ALTIN, `<h1>Pirinç mi,<br>bronz mu?</h1><p>İkisinin de temeli bakır. Farkı yanına eklenen metal belirler.</p>
+    <div class="iki" style="margin-top:56px"><div style="height:480px;background:${LACI};color:#fff"><b>Pirinç</b><i>Bakır + çinko</i><span>Kolay işlenir</span><span>Sarı, parlak renk</span></div>
+    <div style="height:480px;background:#fff;color:${KOYU}"><b>Bronz</b><i>Bakır + kalay</i><span>Aşınmaya dayanır</span><span>Kızıla çalan renk</span></div></div>`, '', KOYU],
+  '15-foto-profil-demeti': [KOYU, `<h1 style="position:absolute;top:915px;text-shadow:0 0 40px #000a">Demet demet<br>pirinç profil.</h1>`, foto('P1030250.jpg', 'width:1080px;left:0;top:-250px'), '#fff'],
+  '16-anahtar-agzi': [ACIK, `<h1>Altıköşe çubuk<br>nasıl ölçülür?</h1><p>Karşılıklı iki düz yüzeyin arası, yani anahtar ağzı (AA) esas alınır.</p>`,
+    svg(1080, 660, `<g transform="translate(540 235)"><g transform="rotate(30)"><path d="${alti(200)}" fill="${ALTIN}" stroke="${KOYU}" stroke-width="6"/></g>
+      <g stroke="${KOYU}" stroke-width="6" fill="none"><path d="M-173 0H173M-150 -20L-173 0L-150 20M150 -20L173 0L150 20"/></g>
+      <text y="-28" text-anchor="middle" font-size="60" font-weight="800" fill="${KOYU}">AA</text></g>
+      <text x="80" y="535" font-size="42" font-weight="700" fill="${KOYU}">Köşeden köşeye ≈ AA × 1,155</text><text x="80" y="590" font-size="38" font-weight="500" fill="${KOYU}">AA 17 mm ise yaklaşık 19,6 mm</text>`), KOYU],
+  '17-foto-atolye': [LACI, `<h1>Atölyemizden<br>bir kare.</h1>`, foto('P1030252.jpg', 'width:1080px;left:0;bottom:170px;clip-path:inset(0)'), '#fff'],
 };
 const css = `*{box-sizing:border-box;margin:0}body{width:1080px;height:1350px;font-family:'Inter Display',Inter;position:relative;overflow:hidden}
 main{padding:84px 80px 0;position:relative;z-index:1}.foto{position:absolute}h1{font-size:104px;line-height:1.02;font-weight:800;letter-spacing:-.025em}p{font-size:42px;line-height:1.35;font-weight:500;margin-top:32px;max-width:880px}
