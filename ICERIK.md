@@ -20,6 +20,8 @@ Amaç: `gonderiler.csv` içinde yayınlanmamış gönderi sayısını 9'a tamaml
 - Orijinal dosyaları depoya koyma. Yalnızca kullanılacak, konum bilgisi silinmiş son hali ekle.
 - Video: `foto` sütununa `.mp4` adı yaz. `hazirla` Reels'e uygun hali ve kapağı `hazir/` içine üretir (en çok 90 saniye). Müzik telifli olabilir, emin değilsen sesi kaldır. Ham videoyu işlemden sonra `fotograflar/` içinden sil.
 
+- Klasörü okumak için `gorsel/klasor.py`. Bağlantısı haftalık görevin metnindedir, depoya yazma.
+
 ## Kurallar
 - Hiçbir şey yayınlama, onay kaydına yazma, `sor` veya `paylas` çalıştırma. Onay yalnızca hesap sahibinindir.
 - Sitede olmayan firma bilgisi yazma: kapasite, belge, müşteri, fiyat, teslim süresi, stok gibi. Emin olunmayan teknik bilgiyi kullanma.
