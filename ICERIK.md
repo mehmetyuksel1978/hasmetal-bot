@@ -35,7 +35,7 @@ Amaç: `gonderiler.csv` içinde yayınlanmamış gönderi sayısını 9'a tamaml
 - Açıklama sonunda: 📞 +90 262 751 33 26, 🌐 hasmetal.com, 📍 Gebze, Kocaeli ve en çok 5 etiket.
 
 ## Sabit bilgiler (hasmetal.com)
-Has Metal Sanayi ve Ticaret A.Ş., 1986'dan beri, Gebze/Kocaeli. MS58 pirinç çubuk (yuvarlak, altıköşe; otomat CW614N/CuZn39Pb3, pres malı CW617N/CuZn40Pb2), profil (kare, lama, menteşe, özel çizim), biyet (yatay kontinü döküm). Türkiye geneline satış ve ihracat. info@hasmetal.com
+Has Metal Sanayi ve Ticaret A.Ş., 1986'dan beri, Gebze/Kocaeli. MS58 pirinç çubuk (yuvarlak, altıköşe; otomat CW614N/CuZn39Pb3, pres malı CW617N/CuZn40Pb2), profil (kare, lama, menteşe, özel çizim; köşebent de var, hesap sahibi onayladı), biyet (yatay kontinü döküm). Türkiye geneline satış ve ihracat. info@hasmetal.com
 
 ## Kullanılan klasör fotoğrafları
 DSC_8807, DSC_8945, DSC_8766, DSC_8937, DSC_8775, DSC_8758, P1030250, P1030252 (2026-12-28). Yeni kullanılanları buraya ekle.
