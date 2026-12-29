@@ -3,6 +3,7 @@
   python bot.py hazirla   fotoğrafları Instagram'a uygun JPEG'e çevirir
   python bot.py kontrol   anahtarı ve sıradaki gönderiyi gösterir, paylaşmaz
   python bot.py sor       günün gönderisini GitHub'da hesap sahibinin onayına sunar
+  python bot.py otomatik  saate göre sorar (08-19) veya paylaşır (19-24)
   python bot.py paylas    günün gönderisini, yalnızca bugün onaylandıysa yayınlar
 """
 import csv, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
@@ -168,9 +169,9 @@ def isaret(s):
     return f"<!-- hasmetal {bugun()} {ozet} -->"
 
 
-def onay_kaydi(aranan):
+def onay_kaydi(aranan, durum="open"):
     # Depo herkese açık: yalnızca botun kendi açtığı kayıtlara güven.
-    for k in github("GET", "issues?state=open&per_page=100"):
+    for k in github("GET", f"issues?state={durum}&per_page=100"):
         if k["user"]["login"] == "github-actions[bot]" and aranan in (k.get("body") or ""):
             return k
     return None
@@ -235,7 +236,7 @@ def sor():
     if not s:
         raise Hata("Bekleyen gönderi kalmadı, gonderiler.csv dosyasına yenilerini ekleyin.")
     denetle(s)
-    if onay_kaydi(isaret(s)):
+    if onay_kaydi(isaret(s), "all"):
         print("Bugünün onayı zaten istendi.")
         return
     sahip = os.environ["GITHUB_REPOSITORY"].split("/")[0]
@@ -301,6 +302,17 @@ def yayinla(satirlar, s):
     print(f"Paylaşıldı: {s['foto']}. Kalan gönderi: {kalan}")
 
 
+def otomatik():
+    """GitHub zamanlanmış çalışmaları saatlerce geciktirebilir; işi cron değil gerçek saat belirler."""
+    saat = int(os.environ.get("SAAT") or datetime.now(TR).hour)
+    if saat >= 19:
+        paylas()
+    elif saat >= 8:
+        sor()
+    else:
+        print("Gecikmiş çalışma, bu saatte işlem yapılmaz.")
+
+
 def tarih_oku(t):
     """2026-12-28, 28.12.2026 ve 28 aralık 2026 biçimlerini kabul eder."""
     t = t.replace("İ", "i").replace("I", "ı").lower()
@@ -321,7 +333,7 @@ def anahtar_suresi():
 
 
 if __name__ == "__main__":
-    komutlar = {"hazirla": hazirla, "kontrol": kontrol, "sor": sor, "paylas": paylas, "anahtar": anahtar_suresi}
+    komutlar = {"hazirla": hazirla, "kontrol": kontrol, "sor": sor, "otomatik": otomatik, "paylas": paylas, "anahtar": anahtar_suresi}
     if len(sys.argv) != 2 or sys.argv[1] not in komutlar:
         sys.exit(__doc__)
     try:
