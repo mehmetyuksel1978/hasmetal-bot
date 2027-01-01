@@ -162,18 +162,24 @@ def bugun():
     return datetime.now(TR).date().isoformat()
 
 
-def isaret(s):
-    """Onayın hangi gün, hangi görsel ve hangi metin için verildiğini bağlar."""
+def ozet(s):
+    """Onay yalnızca bu görsel ve bu metin için geçerlidir."""
     foto = (KOK / "hazir" / hazir_adi(s["foto"])).read_bytes()
-    ozet = hashlib.sha256(foto + s["aciklama"].encode()).hexdigest()[:32]
-    return f"<!-- hasmetal {bugun()} {ozet} -->"
+    return hashlib.sha256(foto + s["aciklama"].encode()).hexdigest()[:32]
 
 
-def onay_kaydi(aranan, durum="open"):
-    # Depo herkese açık: yalnızca botun kendi açtığı kayıtlara güven.
-    for k in github("GET", f"issues?state={durum}&per_page=100"):
-        if k["user"]["login"] == "github-actions[bot]" and aranan in (k.get("body") or ""):
-            return k
+def onay_kayitlari(durum="open"):
+    """Botun açtığı onay kayıtları, yeniden eskiye. Depo herkese açık: başkasının açtığı kayda güvenme."""
+    return [k for k in github("GET", f"issues?state={durum}&per_page=100")
+            if k["user"]["login"] == "github-actions[bot]" and "<!-- hasmetal " in (k.get("body") or "")]
+
+
+def karar(kayitlar):
+    """Hesap sahibinin yorum yaptığı en yeni kayıt geçerlidir. Onay, gönderi yayınlanana kadar düşmez."""
+    for k in kayitlar:
+        sonuc = onaylandi_mi(k["number"])
+        if sonuc is not None:
+            return sonuc
     return None
 
 
@@ -190,7 +196,9 @@ def onaylandi_mi(no):
             break
         sayfa += 1
     satirlar = [x.strip() for x in (son or "").splitlines() if x.strip()]
-    return bool(satirlar) and satirlar[0].replace("I", "ı").lower().strip(" .!👍✅").replace("i̇", "i") in ONAY
+    if not satirlar:
+        return None
+    return satirlar[0].replace("I", "ı").lower().strip(" .!👍✅").replace("i̇", "i") in ONAY
 
 
 def kapat(no, mesaj):
@@ -236,9 +244,16 @@ def sor():
     if not s:
         raise Hata("Bekleyen gönderi kalmadı, gonderiler.csv dosyasına yenilerini ekleyin.")
     denetle(s)
-    if onay_kaydi(isaret(s), "all"):
+    oz = ozet(s)
+    acik = onay_kayitlari()
+    if karar([k for k in acik if oz in k["body"]]):
+        print("Sıradaki gönderi zaten onaylı, akşam yayınlanacak.")
+        return
+    if any(f"<!-- hasmetal {bugun()} {oz}" in k["body"] for k in onay_kayitlari("all")):
         print("Bugünün onayı zaten istendi.")
         return
+    for k in acik:
+        kapat(k["number"], "Bu kaydın yerine bugün yenisi açıldı.")
     sahip = os.environ["GITHUB_REPOSITORY"].split("/")[0]
     alinti = "\n".join("> " + x for x in s["aciklama"].splitlines())
     k = github("POST", "issues", title=f"Onayınız bekleniyor: {bugun()} paylaşımı", assignees=[sahip],
@@ -248,7 +263,7 @@ def sor():
                     + f"{alinti}\n\n---\n"
                     "**Yayınlamak için** saat 19.00'dan önce bu kayda yalnızca `onay` yazın.\n"
                     "Yazmazsanız paylaşılmaz. Vazgeçerseniz `hayır` yazın, son yorumunuz geçerlidir.\n\n"
-                    + isaret(s))
+                    + f"<!-- hasmetal {bugun()} {oz} -->")
     print("Onay istendi:", k["html_url"])
 
 
@@ -261,16 +276,18 @@ def paylas():
     if not s:
         raise Hata("Bekleyen gönderi kalmadı.")
     denetle(s)
-    kayit = onay_kaydi(isaret(s))
-    if not kayit:
-        print("Bu gönderi için bugün açılmış onay kaydı yok, paylaşılmadı.")
+    kayitlar = [k for k in onay_kayitlari() if ozet(s) in k["body"]]
+    if not kayitlar:
+        print("Bu gönderi için açık onay kaydı yok, paylaşılmadı.")
         return
-    if not onaylandi_mi(kayit["number"]):
-        kapat(kayit["number"], "Onay gelmediği için bugün paylaşılmadı. Gönderi yarın yeniden sorulacak.")
+    onayli = karar(kayitlar)
+    if onayli:
+        yayinla(satirlar, s)
+    for k in kayitlar:
+        kapat(k["number"], "Instagram'da yayınlandı ✅" if onayli else
+              "Onay gelmediği için bugün paylaşılmadı. Gönderi yarın yeniden sorulacak.")
+    if not onayli:
         print("Onay yok, paylaşılmadı.")
-        return
-    yayinla(satirlar, s)
-    kapat(kayit["number"], "Instagram'da yayınlandı ✅")
 
 
 def yayinla(satirlar, s):

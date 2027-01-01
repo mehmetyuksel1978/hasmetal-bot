@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "7,37 5-8 * * *"      # Türkiye saatiyle 08:07-11:37: onay iste
     - cron: "3,23,43 16-18 * * *" # Türkiye saatiyle 19:03-21:43: onaylandıysa paylaş
+  # Saat 19'dan sonra yazılan onay beklemeden işlenir.
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       islem:
@@ -18,6 +21,7 @@ permissions:
 concurrency: instagram
 jobs:
   bot:
+    if: github.event_name != 'issue_comment' || (github.event.comment.user.login == github.repository_owner && !github.event.issue.pull_request)
     runs-on: ubuntu-latest
     env:
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
