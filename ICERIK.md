@@ -42,3 +42,12 @@ Has Metal Sanayi ve Ticaret A.Ş., 1986'dan beri, Gebze/Kocaeli. MS58 pirinç ç
 ## Kullanılan klasör fotoğrafları
 DSC_8807, DSC_8945, DSC_8766, DSC_8937, DSC_8775, DSC_8758, P1030250, P1030252, P1030255 (2026-12-28). Yeni kullanılanları buraya ekle.
 "Temizlenmiş" klasörlerindeki TIF'ler düz krem zeminlidir, yazılı gönderiye en uygun olanlardır. Makine ve atölye fotoğrafları (P10302xx, 2020 çekimi) için hesap sahibi izin verdi; güncel çekim gibi sunma, makine adını bilmeden yazma.
+
+## Klasöre 2027-01-02'de eklenenler (önizlemeye göre notlar)
+
+- Videolar: `20251120_171645` (çubuk hattı) ve `20251210_105619` (uzun sehpa) örnek karelerinde insan görünmüyor, Reels için ilk adaylar. `20250328_144709` karelerinde bir çalışanın başı, `20180514_171259` karelerinde çalışanlar görünüyor: kırpmadan kullanma. Kullanmadan önce videonun tamamını izle, sesini kapat.
+- `fuar 2012`: çoğunda yüzler açıkça görünüyor. Yalnızca insansız ürün/stant kareleri uygun; 2012 tarihli olduğunu gizleme.
+- `reklam1.jpg` eski telefon numarası taşıyor, kullanma.
+- `TSE` belgesi: geçerliliği kullanıcıya sorulmadan paylaşma, belgeli olduğumuzu yazma.
+- `ozelprofil` ölçülü kesit çizimleri müşteriye özel olabilir: kullanıcı onaylamadan paylaşma.
+- `sertliksmall.jpg` ve `pressmall.jpg` içinde çalışan yüzü var: yüz gizleme kuralı geçerli.
